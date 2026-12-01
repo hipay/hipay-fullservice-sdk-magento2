@@ -26,6 +26,8 @@ use HiPay\FullserviceMagento\Model\Queue\CancelOrderApi\Publisher as CancelOrder
 /**
  * Queue consumer for HiPay Cancel Order Api
  *
+ * @deprecated Only kept to consume the messages queued before the update, will be removed in the next release
+ * @see \HiPay\FullserviceMagento\Cron\CleanPendingOrders
  * @copyright Copyright (c) 2016 - HiPay
  * @license   http://www.apache.org/licenses/LICENSE-2.0 Apache 2.0 Licence
  * @link      https://github.com/hipay/hipay-fullservice-sdk-magento2
@@ -73,6 +75,8 @@ class Consumer
     }
 
     /**
+     * Cancel the order transaction on HiPay
+     *
      * @param string $id
      * @return void
      * @throws \Exception

@@ -131,6 +131,11 @@
         <column xsi:type="int" name="order_id" unsigned="true" nullable="false" comment="Order ID"/>
         <column xsi:type="boolean" name="is_locked" nullable="false" default="0" comment="Is Order Locked"/>
         <column xsi:type="timestamp" name="locked_at" nullable="true" comment="Lock Timestamp"/>
+        <column xsi:type="smallint" name="cancel_attempts" unsigned="true" nullable="false" default="0"
+                comment="Failed Cron Cancel Attempts"/>
+        <column xsi:type="timestamp" name="cancel_attempted_at" nullable="true" comment="Last Cron Cancel Attempt"/>
+        <column xsi:type="boolean" name="cancel_requested" nullable="false" default="0"
+                comment="Cancel Requested To HiPay"/>
         <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false"
                 comment="Creation Time"/>
         <column xsi:type="timestamp" name="updated_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="true"

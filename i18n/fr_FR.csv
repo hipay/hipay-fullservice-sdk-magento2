@@ -438,3 +438,7 @@
 "Display name","Nom affiché"
 "Please complete your billing address, shipping address, and select a shipping method to continue with Google Pay","Veuillez compléter votre adresse de facturation, votre adresse de livraison et sélectionner un mode de livraison pour continuer avec Google Pay"
 "Google Pay payment could not be completed.","Le paiement Google Pay n'a pas pu être finalisé."
+"Order automatically canceled by cron because it has been pending for %1 minutes","Commande annulée automatiquement par le cron car elle est en attente depuis %1 minutes"
+"Cancellation requested from HiPay by cron, awaiting confirmation from HiPay.","Demande d'annulation envoyée à HiPay par le cron, en attente de la confirmation de HiPay."
+"HiPay cancellation failed. Automatic retry every hour, up to %2 attempts. HiPay response: %1","Échec de l'annulation auprès de HiPay. Une nouvelle tentative sera effectuée automatiquement toutes les heures, jusqu'à %2 tentatives. Réponse HiPay : %1"
+"HiPay cancellation failed %1 times. Automatic cancellation stopped. Last HiPay response: %2","L'annulation auprès de HiPay a échoué %1 fois. L'annulation automatique a été arrêtée. Dernière réponse HiPay : %2"
