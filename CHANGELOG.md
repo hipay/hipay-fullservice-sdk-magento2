@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.36.2
+
+- **Fix** : Allowed picqer/php-barcode-generator 2.4 to restore PHP 8.1 compatibility.
+
 ## 1.36.1
 
 - **Fix** : Aligned back-office permissions on HiPay admin actions
