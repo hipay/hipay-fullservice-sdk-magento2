@@ -148,7 +148,7 @@
               data-bind="
                         click: generateToken,
                         attr: {title: $t('Place Order')},
-                        enable: isPlaceOrderActionAllowed() && isPlaceOrderAllowed() && isAllTOCChecked()
+                        enable: isPlaceOrderActionAllowed() && isPlaceOrderAllowed()
                         "
               disabled
             >
@@ -159,7 +159,7 @@
       </div>
     </form>
     <div class="checkout-agreements-block">
-      <div class="errorTOC" data-bind="visible: !isAllTOCChecked()">
+      <div class="errorTOC" data-bind="visible: showTOCError() && !isAllTOCChecked()">
         <span>
           <!-- ko i18n: 'Please agree with the terms of conditions below'-->
           <!-- /ko -->

@@ -1,5 +1,7 @@
 # Changelog
 
+- **Fix** : Added de_DE, es_ES, pl_PL, nl_NL and cs_CZ translations, made the Hosted Fields card form responsive to the checkout column width and displayed the terms and conditions alert only after clicking Place Order.
+
 ## 1.36.1
 
 - **Fix** : Aligned back-office permissions on HiPay admin actions

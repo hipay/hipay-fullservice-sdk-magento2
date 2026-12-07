@@ -20,6 +20,27 @@
   margin: 10px;
 }
 
+#hipay-container-hosted-fields.hipay-container {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% - 20px);
+  max-width: 592px;
+  margin: 10px auto;
+}
+
+#hipay-container-hosted-fields.hipay-container .hipay-row {
+  flex-wrap: wrap;
+  row-gap: 16px;
+}
+
+#hipay-container-hosted-fields.hipay-container .hipay-field-container {
+  min-width: 0;
+}
+
+#hipay-container-hosted-fields.hipay-container .hipay-field-container-half {
+  flex: 1 1 110px;
+}
+
 #hipay-container-hosted-fields span.icon {
   position: relative;
   top: 0.2em;

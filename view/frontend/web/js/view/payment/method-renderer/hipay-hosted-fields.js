@@ -169,6 +169,7 @@ define([
     hipayHFstatus: false,
     isPlaceOrderAllowed: ko.observable(false),
     isAllTOCChecked: ko.observable(!tocTracker.hasMandatoryAgreements()),
+    showTOCError: ko.observable(false),
 
     /**
      * @param {Function} handler
@@ -347,6 +348,11 @@ define([
 
       if (event) {
         event.preventDefault();
+      }
+
+      if (!self.isAllTOCChecked()) {
+        self.showTOCError(true);
+        return;
       }
 
       fullScreenLoader.startLoader();
