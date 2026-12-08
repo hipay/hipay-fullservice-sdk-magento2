@@ -2,14 +2,14 @@
   "name": "hipay/hipay-fullservice-sdk-magento2",
   "description": "The HiPay Fullservice module for Magento 2 is a PHP module which allows you to accept payments in your Magento 2 online store.",
   "type": "magento2-module",
-  "version": "1.36.1",
+  "version": "1.36.2",
   "license": [
     "Apache-2.0"
   ],
   "require": {
     "hipay/hipay-fullservice-sdk-php": "^2.24.2",
     "giggsey/libphonenumber-for-php": "^9.0.18",
-    "picqer/php-barcode-generator": "^3.2"
+    "picqer/php-barcode-generator": "^2.4 || ^3.2"
   },
   "scripts": {
     "post-install-cmd": [
