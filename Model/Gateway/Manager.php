@@ -253,11 +253,12 @@ class Manager
 
     /**
      *
+     * @param  string|null $transactionReference
      * @return \HiPay\Fullservice\Gateway\Model\Operation
      */
-    public function requestOperationCancel()
+    public function requestOperationCancel($transactionReference = null)
     {
-        return $this->_requestOperation(Operation::CANCEL);
+        return $this->_requestOperation(Operation::CANCEL, null, null, $transactionReference);
     }
 
     /**
@@ -355,11 +356,18 @@ class Manager
      * @param  string      $operationType
      * @param  float|null  $amount
      * @param  string|null $operationId
+     * @param  string|null $transactionReference
      * @return \HiPay\Fullservice\Gateway\Model\Operation
      */
-    protected function _requestOperation($operationType, $amount = null, $operationId = null)
-    {
-        $transactionReference = $this->cleanTransactionValue($this->_getPayment()->getCcTransId());
+    protected function _requestOperation(
+        $operationType,
+        $amount = null,
+        $operationId = null,
+        $transactionReference = null
+    ) {
+        $transactionReference = $this->cleanTransactionValue(
+            $transactionReference ?? $this->_getPayment()->getCcTransId()
+        );
         if ($operationId === null) {
             $incrementTransaction = $this->countByTransactionsType($operationType, $this->_getPayment()->getId());
             $incrementTransaction++;

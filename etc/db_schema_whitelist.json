@@ -94,6 +94,9 @@
             "order_id": true,
             "is_locked": true,
             "locked_at": true,
+            "cancel_attempts": true,
+            "cancel_attempted_at": true,
+            "cancel_requested": true,
             "created_at": true,
             "updated_at": true
         },
