@@ -263,7 +263,7 @@
 "Periode Max Cycles","Cycles maximum des périodes"
 "Periode Unit","Unité des périodes"
 "Place Order","Passer la commande"
-"Placed on <span class=""no-link"">%created_at</span>","Passé le <span class=""no-link"">%created._at</span>"
+"Placed on <span class=""no-link"">%created_at</span>","Passé le <span class=""no-link"">%created_at</span>"
 "Please agree with the terms of conditions below","Veuillez accepter les conditions ci-dessous"
 "The payment will have to be validated on your Bancomat Pay application.","Le paiement devra être validé sur votre application Bancomat Pay."
 "The payment will have to be validated on your Bizum application.","Le paiement devra être validé sur votre application bancaire Bizum."
