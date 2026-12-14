@@ -1,5 +1,6 @@
 # Changelog
 
+- **Fix** : Added de_DE, es_ES, pl_PL, nl_NL and cs_CZ translations, made the Hosted Fields card form responsive to the checkout column width and displayed the terms and conditions alert only after clicking Place Order.
 - **Fix** : Fixed the pending orders cleanup cron canceling orders in Magento only; the HiPay transaction is now canceled first to keep both in sync.
 
 ## 1.36.2
