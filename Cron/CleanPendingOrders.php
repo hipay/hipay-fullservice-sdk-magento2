@@ -17,6 +17,7 @@
 namespace HiPay\FullserviceMagento\Cron;
 
 use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Phrase;
 use Magento\Payment\Helper\Data;
 use Magento\Sales\Api\OrderRepositoryInterface;
 use Magento\Sales\Model\OrderFactory;
@@ -31,7 +32,11 @@ use Magento\Framework\Stdlib\DateTime\DateTimeFactory;
 use Magento\Sales\Model\Order;
 use Magento\Framework\App\Area;
 use HiPay\Fullservice\Enum\Transaction\TransactionState;
+use HiPay\Fullservice\Enum\Transaction\TransactionStatus;
+use HiPay\Fullservice\Gateway\Model\AbstractTransaction;
+use HiPay\Fullservice\Gateway\Model\Transaction;
 use HiPay\FullserviceMagento\Model\Gateway\Factory as ManagerFactory;
+use HiPay\FullserviceMagento\Model\Gateway\Manager;
 use HiPay\FullserviceMagento\Model\HipaySalesOrder;
 use HiPay\FullserviceMagento\Model\HipaySalesOrderFactory;
 use HiPay\FullserviceMagento\Model\OrderLockManager;
@@ -53,7 +58,41 @@ class CleanPendingOrders
 {
     private const CANCEL_MAX_ATTEMPTS = 24;
     private const CANCEL_RETRY_DELAY = 3600;
+    private const CANCEL_CONFIRMATION_DELAY = 86400;
     private const BATCH_SIZE = 50;
+
+    private const AUTHORIZATION_CANCELLED = 143;
+    private const CARDHOLDER_CREDIT_DEBITED = 166;
+    private const CARDHOLDER_CREDIT_DEBITED_168 = 168;
+
+    private const PAID_STATUSES = [
+        TransactionStatus::CAPTURE_REQUESTED,
+        TransactionStatus::CAPTURED,
+        TransactionStatus::PARTIALLY_CAPTURED,
+        TransactionStatus::COLLECTED,
+        TransactionStatus::PARTIALLY_COLLECTED,
+        TransactionStatus::SETTLED,
+        TransactionStatus::PARTIALLY_SETTLED,
+        TransactionStatus::REFUND_REQUESTED,
+        TransactionStatus::REFUNDED,
+        TransactionStatus::PARTIALLY_REFUNDED,
+        TransactionStatus::CHARGED_BACK,
+        TransactionStatus::DEBITED,
+        TransactionStatus::PARTIALLY_DEBITED,
+        TransactionStatus::REFUND_REFUSED,
+        self::CARDHOLDER_CREDIT_DEBITED,
+        self::CARDHOLDER_CREDIT_DEBITED_168
+    ];
+
+    private const CANCELED_STATUSES = [
+        TransactionStatus::CANCELLED,
+        self::AUTHORIZATION_CANCELLED
+    ];
+
+    private const CANCEL_ACCEPTED_STATUSES = [
+        TransactionStatus::AUTHORIZATION_CANCELLATION_REQUESTED,
+        TransactionStatus::CANCELLED
+    ];
 
     /**
      * @var Data $paymentHelper
@@ -300,7 +339,7 @@ class CleanPendingOrders
     }
 
     /**
-     * Cancel in Magento only when HiPay has no active transaction, otherwise request the cancel to HiPay
+     * Decide the cron action from the HiPay transaction statuses of the order
      *
      * @param Order           $order
      * @param HipaySalesOrder $tracking
@@ -311,35 +350,81 @@ class CleanPendingOrders
         $gatewayClient = $this->getGatewayManager($order);
 
         try {
-            $transaction = $this->getActiveTransaction($gatewayClient, $order);
+            $transactions = (array) $gatewayClient->requestOrderTransactionInformation($order->getIncrementId());
         } catch (Exception $e) {
-            $this->saveFailedAttempt($order, $tracking, $e);
+            $this->saveFailedAttempt($order, $tracking, $e->getMessage());
             return;
         }
 
-        if ($transaction === null) {
-            $this->cancelInMagento($order);
+        $paidTransaction = $this->findTransactionByStatus($transactions, self::PAID_STATUSES);
+        if ($paidTransaction !== null) {
+            $this->stopOnPaidTransaction($order, $tracking, $paidTransaction);
             return;
         }
 
-        $payment = $order->getPayment();
-        $payment->setCcTransId($transaction->getTransactionReference());
+        $authorizedTransaction = $this->findTransactionByStatus($transactions, [TransactionStatus::AUTHORIZED]);
+        if ($authorizedTransaction !== null) {
+            $this->requestCancel($gatewayClient, $order, $tracking, $authorizedTransaction);
+            return;
+        }
+
+        $pendingTransaction = $this->findPendingTransaction($transactions);
+        if ($pendingTransaction !== null) {
+            $this->saveFailedAttempt($order, $tracking, $this->formatStatus($pendingTransaction));
+            return;
+        }
+
+        if ($this->findTransactionByStatus($transactions, self::CANCELED_STATUSES) !== null) {
+            $this->cancelInMagento(
+                $order,
+                __('HiPay transaction is canceled but its notification was not received. Order canceled by cron.')
+            );
+            return;
+        }
+
+        $this->cancelInMagento($order);
+    }
+
+    /**
+     * Request the cancel to HiPay and wait for notification 115 when HiPay accepts it
+     *
+     * @param Manager         $gatewayClient
+     * @param Order           $order
+     * @param HipaySalesOrder $tracking
+     * @param Transaction     $transaction
+     * @return void
+     */
+    private function requestCancel(
+        Manager $gatewayClient,
+        Order $order,
+        HipaySalesOrder $tracking,
+        Transaction $transaction
+    ) {
+        $transactionReference = $transaction->getTransactionReference();
+        $order->getPayment()->setCcTransId($transactionReference);
 
         try {
-            $operation = $gatewayClient->requestOperationCancel();
+            $operation = $gatewayClient->requestOperationCancel($transactionReference);
         } catch (Exception $e) {
-            $this->saveFailedAttempt($order, $tracking, $e);
+            $this->saveFailedAttempt($order, $tracking, $e->getMessage());
             return;
         }
 
         $this->logger->info('HiPay cron cancel requested.', [
             'order_id' => $order->getIncrementId(),
-            'transaction_reference' => $transaction->getTransactionReference(),
+            'transaction_reference' => $transactionReference,
             'status' => $operation->getStatus(),
             'message' => $operation->getMessage()
         ]);
 
-        $tracking->setData('cancel_requested', 1)->save();
+        if (!in_array((int) $operation->getStatus(), self::CANCEL_ACCEPTED_STATUSES, true)) {
+            $this->saveFailedAttempt($order, $tracking, $this->formatStatus($operation));
+            return;
+        }
+
+        $tracking->setData('cancel_requested', 1)
+            ->setData('cancel_attempted_at', $this->getGmtDate())
+            ->save();
         $order->addCommentToStatusHistory(
             __('Cancellation requested from HiPay by cron, awaiting confirmation from HiPay.')
         )->setIsCustomerNotified(false);
@@ -348,18 +433,47 @@ class CleanPendingOrders
     }
 
     /**
-     * Return the first HiPay transaction of the order that is not declined or in error
+     * Stop the automatic cancel when HiPay already captured the payment
      *
-     * @param \HiPay\FullserviceMagento\Model\Gateway\Manager $gatewayClient
-     * @param Order                                           $order
-     * @return \HiPay\Fullservice\Gateway\Model\Transaction|null
+     * @param Order           $order
+     * @param HipaySalesOrder $tracking
+     * @param Transaction     $transaction
+     * @return void
      */
-    private function getActiveTransaction($gatewayClient, Order $order)
+    private function stopOnPaidTransaction(Order $order, HipaySalesOrder $tracking, Transaction $transaction)
     {
-        $transactions = (array) $gatewayClient->requestOrderTransactionInformation($order->getIncrementId());
+        $tracking->setData('cancel_requested', 0)
+            ->setData('cancel_attempts', self::CANCEL_MAX_ATTEMPTS)
+            ->setData('cancel_attempted_at', $this->getGmtDate())
+            ->save();
 
+        $this->logger->critical('HiPay cron cancel stopped, the order is paid on HiPay but still pending in Magento.', [
+            'order_id' => $order->getIncrementId(),
+            'transaction_reference' => $transaction->getTransactionReference(),
+            'status' => $transaction->getStatus()
+        ]);
+
+        $order->addCommentToStatusHistory(
+            __(
+                'HiPay transaction is paid (status %1) but the order is still pending. Check the order manually.',
+                $transaction->getStatus()
+            )
+        )->setIsCustomerNotified(false);
+
+        $this->_orderRepository->save($order);
+    }
+
+    /**
+     * Return the first transaction having one of the given statuses
+     *
+     * @param Transaction[] $transactions
+     * @param int[]         $statuses
+     * @return Transaction|null
+     */
+    private function findTransactionByStatus(array $transactions, array $statuses)
+    {
         foreach ($transactions as $transaction) {
-            if (!in_array($transaction->getState(), [TransactionState::DECLINED, TransactionState::ERROR], true)) {
+            if (in_array((int) $transaction->getStatus(), $statuses, true)) {
                 return $transaction;
             }
         }
@@ -368,18 +482,53 @@ class CleanPendingOrders
     }
 
     /**
+     * Return the first transaction still in progress on HiPay
+     *
+     * @param Transaction[] $transactions
+     * @return Transaction|null
+     */
+    private function findPendingTransaction(array $transactions)
+    {
+        foreach ($transactions as $transaction) {
+            $isCanceled = in_array((int) $transaction->getStatus(), self::CANCELED_STATUSES, true);
+            $state = $transaction->getState();
+            $isDeclined = in_array($state, [TransactionState::DECLINED, TransactionState::ERROR], true);
+
+            if (!$isCanceled && !$isDeclined) {
+                return $transaction;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Format the HiPay status and message for logs and comments
+     *
+     * @param AbstractTransaction $response
+     * @return string
+     */
+    private function formatStatus(AbstractTransaction $response)
+    {
+        return trim($response->getStatus() . ' ' . $response->getMessage());
+    }
+
+    /**
      * Cancel the order in Magento only, nothing can be paid on HiPay
      *
-     * @param Order $order
+     * @param Order       $order
+     * @param Phrase|null $message
      * @return void
      */
-    private function cancelInMagento(Order $order)
+    private function cancelInMagento(Order $order, ?Phrase $message = null)
     {
-        $websiteId = (int) $this->storeManager->getStore($order->getStoreId())->getWebsiteId();
-        $message = __(
-            'Order automatically canceled by cron because it has been pending for %1 minutes',
-            $this->getCancellationDelay($order->getPayment()->getMethod(), $websiteId)
-        );
+        if ($message === null) {
+            $websiteId = (int) $this->storeManager->getStore($order->getStoreId())->getWebsiteId();
+            $message = __(
+                'Order automatically canceled by cron because it has been pending for %1 minutes',
+                $this->getCancellationDelay($order->getPayment()->getMethod(), $websiteId)
+            );
+        }
 
         $this->_orderManagement->cancel($order->getId());
 
@@ -402,16 +551,17 @@ class CleanPendingOrders
      *
      * @param Order           $order
      * @param HipaySalesOrder $tracking
-     * @param \Exception      $exception
+     * @param string          $error
      * @return void
      */
-    private function saveFailedAttempt(Order $order, HipaySalesOrder $tracking, Exception $exception)
+    private function saveFailedAttempt(Order $order, HipaySalesOrder $tracking, string $error)
     {
         $attempts = (int) $tracking->getData('cancel_attempts') + 1;
         $tracking->setData('cancel_attempts', $attempts)
             ->setData('cancel_attempted_at', $this->getGmtDate())
+            ->setData('cancel_requested', 0)
             ->save();
-        $error = trim($exception->getMessage());
+        $error = trim($error);
 
         $context = [
             'order_id' => $order->getIncrementId(),
@@ -446,7 +596,7 @@ class CleanPendingOrders
     }
 
     /**
-     * Check that the cancel was not requested yet, not stopped and not tried within the last hour
+     * Check that the cancel is not stopped and that the retry or confirmation delay has passed
      *
      * @param HipaySalesOrder $tracking
      * @return bool
@@ -454,10 +604,10 @@ class CleanPendingOrders
     private function isCancelAttemptDue(HipaySalesOrder $tracking)
     {
         $attemptedAt = $tracking->getData('cancel_attempted_at');
+        $delay = $tracking->getData('cancel_requested') ? self::CANCEL_CONFIRMATION_DELAY : self::CANCEL_RETRY_DELAY;
 
-        return !$tracking->getData('cancel_requested')
-            && (int) $tracking->getData('cancel_attempts') < self::CANCEL_MAX_ATTEMPTS
-            && ($attemptedAt === null || $attemptedAt <= $this->getGmtDate(self::CANCEL_RETRY_DELAY));
+        return (int) $tracking->getData('cancel_attempts') < self::CANCEL_MAX_ATTEMPTS
+            && ($attemptedAt === null || $attemptedAt <= $this->getGmtDate($delay));
     }
 
     /**
@@ -487,10 +637,13 @@ class CleanPendingOrders
             ->from(['hso' => $collection->getTable('hipay_sales_order')], ['hso.entity_id'])
             ->where('hso.order_id = main_table.entity_id')
             ->where(
-                'hso.cancel_requested = 1'
-                . $connection->quoteInto(' OR hso.cancel_attempts >= ?', self::CANCEL_MAX_ATTEMPTS)
+                $connection->quoteInto('hso.cancel_attempts >= ?', self::CANCEL_MAX_ATTEMPTS)
                 . $connection->quoteInto(
-                    ' OR hso.cancel_attempted_at > ?',
+                    ' OR (hso.cancel_requested = 1 AND hso.cancel_attempted_at > ?)',
+                    $this->getGmtDate(self::CANCEL_CONFIRMATION_DELAY)
+                )
+                . $connection->quoteInto(
+                    ' OR (hso.cancel_requested = 0 AND hso.cancel_attempted_at > ?)',
                     $this->getGmtDate(self::CANCEL_RETRY_DELAY)
                 )
             );
