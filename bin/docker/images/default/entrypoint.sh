@@ -13,6 +13,10 @@ HOST_UID="${HOST_UID:-1000}"
 HOST_GID="${HOST_GID:-1000}"
 NEED_SETUP_CONFIG=0
 MAGENTO_BASE_URL_SECURE_OPT=""
+STATIC_JOBS_OPT=""
+if [ -n "${STATIC_CONTENT_JOBS:-}" ]; then
+    STATIC_JOBS_OPT="--jobs=${STATIC_CONTENT_JOBS}"
+fi
 
 
 export COMPOSER_MEMORY_LIMIT=-1
@@ -146,7 +150,19 @@ if [ "$NEED_SETUP_CONFIG" -eq 1 ]; then
     if [ ! -f "$MAGENTO_ROOT/composer.json" ] || ! grep -q '"name": *"magento/project-' "$MAGENTO_ROOT/composer.json"; then
 
         echo -e "${COLOR_SUCCESS}Installation dans $TMP_MAGENTO_DIR...${NC}"
-        gosu $MAGENTO_DIR_USER bash -lc "composer create-project --repository=https://repo.magento.com/ magento/project-community-edition=$MAGENTO_VERSION $TMP_MAGENTO_DIR"
+        # Une install interrompue laisse le dossier non vide et composer refuse de repartir
+        rm -rf "$TMP_MAGENTO_DIR"
+        install -d -o $MAGENTO_DIR_USER -g $MAGENTO_DIR_USER "$TMP_MAGENTO_DIR"
+        # create-project n'applique pas audit.ignore au filtrage des paquets : on cree
+        # le projet sans installer, on y reporte l'exception posee globalement dans
+        # l'image (source unique, cf. Dockerfile), puis on installe.
+        gosu $MAGENTO_DIR_USER bash -lc "composer create-project --no-interaction --no-install --repository=https://repo.magento.com/ magento/project-community-edition=$MAGENTO_VERSION $TMP_MAGENTO_DIR"
+
+        AUDIT_IGNORE="$(gosu $MAGENTO_DIR_USER composer config -g audit.ignore 2>/dev/null || true)"
+        [ -z "$AUDIT_IGNORE" ] && AUDIT_IGNORE='{}'
+        gosu $MAGENTO_DIR_USER bash -lc "cd $TMP_MAGENTO_DIR \
+            && composer config --json audit.ignore '$AUDIT_IGNORE' \
+            && composer install --no-interaction"
 
         echo -e "${COLOR_SUCCESS} Copie des fichiers Magento vers $MAGENTO_ROOT...${NC}"
         rsync -a --remove-source-files $TMP_MAGENTO_DIR/ $MAGENTO_ROOT/
@@ -156,8 +172,8 @@ if [ "$NEED_SETUP_CONFIG" -eq 1 ]; then
         echo -e "${COLOR_SUCCESS} Correction des permissions...${NC}"
         mkdir -p $MAGENTO_ROOT/var/log
         chown -R $MAGENTO_DIR_USER:$MAGENTO_DIR_USER $MAGENTO_ROOT
-        find $MAGENTO_ROOT -type d -exec chmod 755 {} \;
-        find $MAGENTO_ROOT -type f -exec chmod 644 {} \;
+        find $MAGENTO_ROOT -type d -exec chmod 755 {} + || true
+        find $MAGENTO_ROOT -type f -exec chmod 644 {} + || true
     else
         echo -e "${COLOR_SUCCESS} Magento project already exists, keep going...${NC}"
     fi
@@ -284,7 +300,7 @@ if [ "$NEED_SETUP_CONFIG" -eq 1 ]; then
         Magento_TaxSampleData && \
       bin/magento config:set dev/static/sign 0 && \
       bin/magento config:set twofactorauth/general/enable 0 && \
-      bin/magento setup:static-content:deploy -f fr_FR en_US && \
+      bin/magento setup:static-content:deploy -f $STATIC_JOBS_OPT fr_FR en_US && \
       bin/magento setup:upgrade && \
       bin/magento setup:di:compile && \
       bin/magento index:reindex  && \
@@ -401,9 +417,8 @@ RUNTIME_DIRS=(
 chown -R "$MAGENTO_DIR_USER:$MAGENTO_DIR_USER" "${RUNTIME_DIRS[@]}"
 
 for d in "${RUNTIME_DIRS[@]}"; do
-  find "$d" -type d -exec chmod 2775 {} \;
-  find "$d" -type f -exec chmod 664 {} \;
-  chgrp -R "$MAGENTO_DIR_USER" "$d"
+  find "$d" -type d -exec chmod 2775 {} + || true
+  find "$d" -type f -exec chmod 664 {} + || true
 done
 
 

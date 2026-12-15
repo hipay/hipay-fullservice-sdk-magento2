@@ -15,10 +15,8 @@ services:
       - sockdata:/sock
       - ssldata:/etc/nginx/certs
     depends_on:
-      - phpfpm
-      - db
-      - opensearch
-      - mailcatcher
+      phpfpm:
+        condition: service_started
 
   phpfpm:
     environment:
@@ -48,6 +46,14 @@ services:
       - ./tests:/var/www/html/app/code/HiPay/FullserviceMagento/tests
       - ./composer.json:/var/www/html/app/code/HiPay/FullserviceMagento/composer.json
       - ./registration.php:/var/www/html/app/code/HiPay/FullserviceMagento/registration.php
+
+    depends_on:
+      db:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+      mailcatcher:
+        condition: service_started
     env_file:
       - ./bin/docker/conf/development/auth.env
       - ./bin/docker/conf/development/hipay.env
@@ -68,12 +74,17 @@ services:
       MARIADB_DATABASE: magento
       MARIADB_USER: magento
       MARIADB_PASSWORD: magento
+    healthcheck:
+      test: ["CMD-SHELL", "healthcheck.sh --connect --innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
     volumes:
       - dbdata:/var/lib/mysql
 
   opensearch:
     image: markoshust/magento-opensearch:3
-    platform: linux/amd64
     container_name: magento-opensearch
     ports:
       - "9200:9200"
@@ -84,15 +95,16 @@ services:
         soft: -1
         hard: -1
     healthcheck:
+      # URL quotee : non quotee, le shell coupe la commande sur le & et le test echoue toujours
       test:
         [
           "CMD-SHELL",
-          'curl -sf http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=1s | grep -q ''"status"''',
+          'curl -sfo /dev/null "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s"',
         ]
-      interval: 10s
+      interval: 5s
       timeout: 5s
       retries: 60
-      start_period: 30s
+      start_period: 20s
     volumes:
       - opensearchdata:/usr/share/opensearch/data
       - ./bin/docker/images/default/conf/opensearch/opensearch.yml:/usr/share/opensearch/config/opensearch.yml:ro
