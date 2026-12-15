@@ -53,6 +53,9 @@ if [ "$1" = 'init' ]; then
 elif [ "$1" = 'kill' ]; then
     docker compose down -v --remove-orphans
     sudo rm -Rf log/ src/pub/static src/var src/generated web/
+    # Laisse l'arbre pret pour un `docker compose up` manuel : sans ces fichiers,
+    # le bind mount du module echoue sur Docker Desktop.
+    prepare_mounts
 
 elif [ "$1" = 'restart' ]; then
     prepare_mounts

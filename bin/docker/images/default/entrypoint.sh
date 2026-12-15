@@ -4,6 +4,7 @@ set -e
 echo "whoami: $(whoami)"
 
 COLOR_SUCCESS='\033[0;32m'
+COLOR_WARNING='\033[0;33m'
 NC='\033[0m'
 MAGENTO_ROOT=/var/www/html
 TMP_MAGENTO_DIR=/var/www/html-magento
@@ -160,9 +161,8 @@ if [ "$NEED_SETUP_CONFIG" -eq 1 ]; then
 
         AUDIT_IGNORE="$(gosu $MAGENTO_DIR_USER composer config -g audit.ignore 2>/dev/null || true)"
         [ -z "$AUDIT_IGNORE" ] && AUDIT_IGNORE='{}'
-        gosu $MAGENTO_DIR_USER bash -lc "cd $TMP_MAGENTO_DIR \
-            && composer config --json audit.ignore '$AUDIT_IGNORE' \
-            && composer install --no-interaction"
+        gosu $MAGENTO_DIR_USER composer config -d "$TMP_MAGENTO_DIR" --json audit.ignore "$AUDIT_IGNORE"
+        gosu $MAGENTO_DIR_USER composer install -d "$TMP_MAGENTO_DIR" --no-interaction
 
         echo -e "${COLOR_SUCCESS} Copie des fichiers Magento vers $MAGENTO_ROOT...${NC}"
         rsync -a --remove-source-files $TMP_MAGENTO_DIR/ $MAGENTO_ROOT/
@@ -172,8 +172,8 @@ if [ "$NEED_SETUP_CONFIG" -eq 1 ]; then
         echo -e "${COLOR_SUCCESS} Correction des permissions...${NC}"
         mkdir -p $MAGENTO_ROOT/var/log
         chown -R $MAGENTO_DIR_USER:$MAGENTO_DIR_USER $MAGENTO_ROOT
-        find $MAGENTO_ROOT -type d -exec chmod 755 {} + || true
-        find $MAGENTO_ROOT -type f -exec chmod 644 {} + || true
+        find $MAGENTO_ROOT -type d -exec chmod 755 {} + || echo -e "${COLOR_WARNING}WARN: chmod partiel sur $MAGENTO_ROOT (repertoires)${NC}"
+        find $MAGENTO_ROOT -type f -exec chmod 644 {} + || echo -e "${COLOR_WARNING}WARN: chmod partiel sur $MAGENTO_ROOT (fichiers)${NC}"
     else
         echo -e "${COLOR_SUCCESS} Magento project already exists, keep going...${NC}"
     fi
@@ -417,8 +417,8 @@ RUNTIME_DIRS=(
 chown -R "$MAGENTO_DIR_USER:$MAGENTO_DIR_USER" "${RUNTIME_DIRS[@]}"
 
 for d in "${RUNTIME_DIRS[@]}"; do
-  find "$d" -type d -exec chmod 2775 {} + || true
-  find "$d" -type f -exec chmod 664 {} + || true
+  find "$d" -type d -exec chmod 2775 {} + || echo -e "${COLOR_WARNING}WARN: chmod partiel sur $d (repertoires)${NC}"
+  find "$d" -type f -exec chmod 664 {} + || echo -e "${COLOR_WARNING}WARN: chmod partiel sur $d (fichiers)${NC}"
 done
 
 

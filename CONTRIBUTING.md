@@ -51,6 +51,15 @@ To connect to the back office, go to this URL: <http://localhost:8096/admin>
 The login and password are demo / hipay123.
 You can test the module with your account configuration.
 
+### Daily commands
+
+| Command | Effect |
+| --- | --- |
+| `./magento.sh init` | Full reset: drops the containers, their volumes and the Magento sources, then rebuilds and reinstalls everything. |
+| `./magento.sh restart` | Restarts the existing containers. Does **not** rebuild the image. |
+| `./magento.sh build` | Rebuilds the `phpfpm` image, then recreates the container with fresh anonymous volumes. Use it after any change to `bin/docker/images/default/Dockerfile` or `entrypoint.sh`: the image inherits `VOLUME /var/www`, so a stale anonymous volume keeps masking what the new image writes there. |
+| `./magento.sh kill` | Stops everything and removes the volumes and the Magento sources. |
+
 ### Debug
 
 If you want to debug locally our CMS module, here are the steps :
