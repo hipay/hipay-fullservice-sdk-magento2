@@ -22,6 +22,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Queue publisher for HiPay notifications
  *
+ * @deprecated The pending orders cron no longer publishes to this queue, will be removed in the next release
+ * @see \HiPay\FullserviceMagento\Cron\CleanPendingOrders
  * @copyright Copyright (c) 2016 - HiPay
  * @license   http://www.apache.org/licenses/LICENSE-2.0 Apache 2.0 Licence
  * @link      https://github.com/hipay/hipay-fullservice-sdk-magento2
@@ -40,12 +42,24 @@ class Publisher
      */
     protected $logger;
 
+    /**
+     * Publisher constructor
+     *
+     * @param PublisherInterface $publisher
+     * @param LoggerInterface    $logger
+     */
     public function __construct(PublisherInterface $publisher, LoggerInterface $logger)
     {
         $this->publisher = $publisher;
         $this->logger = $logger;
     }
 
+    /**
+     * Publish the order ID to cancel on HiPay
+     *
+     * @param string $id
+     * @return void
+     */
     public function execute(string $id)
     {
         if ($id) {

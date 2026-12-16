@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.36.3
+
+- **Fix** : Added DE, ES, PL, NL, and CS translations, made Hosted Fields responsive, and triggered the T&C alert only on Place Order.
+- **Fix** : Pending orders cleanup cron now cancels the HiPay transaction before the Magento order.
+
 ## 1.36.2
 
 - **Fix** : Allowed picqer/php-barcode-generator 2.4 to restore PHP 8.1 compatibility.

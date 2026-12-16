@@ -17,6 +17,15 @@ pathPreFile=${header}000*/0_init/*.js
 pathDir=${header}0*
 
 MAGENTO_ROOT=./src
+MODULE_MOUNT_DIR=web/app/code/HiPay/FullserviceMagento
+
+# Docker Desktop (VirtioFS) refuse de creer un mountpoint *fichier* sous un bind
+# mount hote deja monte : ./web est monte sur /var/www/html, donc composer.json et
+# registration.php doivent exister cote hote avant le up.
+prepare_mounts() {
+    mkdir -p "$MODULE_MOUNT_DIR"
+    touch "$MODULE_MOUNT_DIR/composer.json" "$MODULE_MOUNT_DIR/registration.php"
+}
 
 if [ "$1" = '' ] || [ "$1" = '--help' ]; then
     printf "\n                                                      "
@@ -26,26 +35,41 @@ if [ "$1" = '' ] || [ "$1" = '--help' ]; then
     printf "\n                                                      "
     printf "\n      - init      : Build images and run containers   "
     printf "\n      - restart   : Run containers if they exist yet  "
+    printf "\n      - build     : Rebuild the phpfpm image          "
     printf "\n      - static    : Delete static files from Hipay's module and deploy them "
     printf "\n      - command   : Send command to bin/magento       "
 fi
 
 if [ "$1" = 'init' ]; then
     if [ -f ./bin/docker/conf/development/auth.env ]; then
-        docker compose down -v
+        docker compose down -v --remove-orphans
         sudo rm -Rf log/ src/pub/static src/var src/generated web/
-        COMPOSE_HTTP_TIMEOUT=500 docker compose up -d --build
+        prepare_mounts
+        COMPOSE_HTTP_TIMEOUT=500 docker compose up -d --build --pull missing
     else
         echo "Put your credentials in auth.env and hipay.env before start and update the docker-compose to link these files"
     fi
 
 elif [ "$1" = 'kill' ]; then
-    docker compose down -v
+    docker compose down -v --remove-orphans
     sudo rm -Rf log/ src/pub/static src/var src/generated web/
+    # Laisse l'arbre pret pour un `docker compose up` manuel : sans ces fichiers,
+    # le bind mount du module echoue sur Docker Desktop.
+    prepare_mounts
 
 elif [ "$1" = 'restart' ]; then
+    prepare_mounts
     docker compose stop
-    docker compose up -d --build
+    docker compose up -d --remove-orphans
+
+elif [ "$1" = 'build' ]; then
+    # L'image herite de VOLUME /var/www : un volume anonyme masque tout ce que le
+    # Dockerfile ecrit sous ce chemin (config composer, auth). Sans renouvellement,
+    # une image rebatie repart avec l'ancien contenu. Le cache composer y passe.
+    prepare_mounts
+    docker compose build phpfpm
+    docker compose up -d --remove-orphans --force-recreate --renew-anon-volumes phpfpm
+    docker compose up -d --remove-orphans
 
 elif [ "$1" = "cache" ]; then
     docker compose exec phpfpm bin/magento cache:flush

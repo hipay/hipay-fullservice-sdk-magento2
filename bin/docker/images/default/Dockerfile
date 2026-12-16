@@ -40,6 +40,14 @@ RUN install -d -m 775 -o www-data -g www-data /var/www/.composer /var/www/.compo
     && chown www-data:www-data /var/www/.composer/auth.json \
     && chmod 600 /var/www/.composer/auth.json
 
+# magento/product-community-edition 2.4.9 impose predis/predis ^2.0, et ces deux
+# advisories couvrent toute la branche 2.x (corrigees en 3.7.1+ seulement, hors
+# contrainte Magento). Composer >= 2.9 refuse donc l'install. On ignore ces deux
+# identifiants uniquement : toute nouvelle advisory continue de bloquer.
+# A retirer des que Magento accepte une version de predis corrigee.
+RUN gosu www-data composer config -g --json audit.ignore \
+    '{"PKSA-f9j7-4qg7-xnh7":"predis ^2.0 impose par Magento 2.4.9, corrige en 3.7.1+","PKSA-b567-hr8h-6y87":"predis ^2.0 impose par Magento 2.4.9, corrige en 3.7.1+"}'
+
 WORKDIR /var/www/html
 
 RUN mkdir -p /var/www/html-magento \
