@@ -128,6 +128,12 @@
         <method name="hipay_multibanco">
             <allow_multiple_address>0</allow_multiple_address>
         </method>
+        <method name="hipay_twint_hosted_fields">
+            <allow_multiple_address>0</allow_multiple_address>
+        </method>
+        <method name="hipay_twint">
+            <allow_multiple_address>0</allow_multiple_address>
+        </method>
         <method name="hipay_klarna_hosted_fields">
             <allow_multiple_address>0</allow_multiple_address>
         </method>

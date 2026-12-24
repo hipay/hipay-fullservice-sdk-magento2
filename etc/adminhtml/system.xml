@@ -73,6 +73,8 @@
             <include path="HiPay_FullserviceMagento::system/method/mybank.xml"/>
             <include path="HiPay_FullserviceMagento::system/method/multibanco_hosted_fields.xml"/>
             <include path="HiPay_FullserviceMagento::system/method/multibanco.xml"/>
+            <include path="HiPay_FullserviceMagento::system/method/twint_hosted_fields.xml"/>
+            <include path="HiPay_FullserviceMagento::system/method/twint.xml"/>
         </section>
     </system>
 </config>

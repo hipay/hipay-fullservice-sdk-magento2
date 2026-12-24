@@ -186,6 +186,16 @@ define([
         'HiPay_FullserviceMagento/js/view/payment/method-renderer/hipay-multibanco'
     },
     {
+      type: 'hipay_twint_hosted_fields',
+      component:
+        'HiPay_FullserviceMagento/js/view/payment/method-renderer/hipay-twint-hosted-fields'
+    },
+    {
+      type: 'hipay_twint',
+      component:
+        'HiPay_FullserviceMagento/js/view/payment/method-renderer/hipay-twint'
+    },
+    {
       type: 'hipay_klarna_hosted_fields',
       component:
       'HiPay_FullserviceMagento/js/view/payment/method-renderer/hipay-klarna-hosted-fields'

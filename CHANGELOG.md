@@ -1,5 +1,7 @@
 # Changelog
 
+- **Add** : Added Twint payment method (hosted fields and hosted page).
+
 ## 1.36.3
 
 - **Fix** : Added DE, ES, PL, NL, and CS translations, made Hosted Fields responsive, and triggered the T&C alert only on Place Order.
