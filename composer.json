@@ -8,7 +8,7 @@
   ],
   "require": {
     "hipay/hipay-fullservice-sdk-php": "^2.24.2",
-    "giggsey/libphonenumber-for-php": "^9.0.18",
+    "giggsey/libphonenumber-for-php": "^9.0.46",
     "picqer/php-barcode-generator": "^2.4 || ^3.2"
   },
   "scripts": {
