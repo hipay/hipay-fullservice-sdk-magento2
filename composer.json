@@ -7,7 +7,7 @@
     "Apache-2.0"
   ],
   "require": {
-    "hipay/hipay-fullservice-sdk-php": "^2.24.2",
+    "hipay/hipay-fullservice-sdk-php": "^2.25.0",
     "giggsey/libphonenumber-for-php": "^9.0.18",
     "picqer/php-barcode-generator": "^2.4 || ^3.2"
   },
