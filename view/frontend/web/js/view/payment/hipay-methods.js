@@ -91,6 +91,16 @@ define([
         'HiPay_FullserviceMagento/js/view/payment/method-renderer/hipay-ideal'
     },
     {
+      type: 'hipay_wero_hosted_fields',
+      component:
+        'HiPay_FullserviceMagento/js/view/payment/method-renderer/hipay-wero-hosted-fields'
+    },
+    {
+      type: 'hipay_wero',
+      component:
+        'HiPay_FullserviceMagento/js/view/payment/method-renderer/hipay-wero'
+    },
+    {
       type: 'hipay_giropay',
       component:
         'HiPay_FullserviceMagento/js/view/payment/method-renderer/hipay-giropay'
