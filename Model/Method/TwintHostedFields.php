@@ -41,4 +41,27 @@ class TwintHostedFields extends LocalHostedFields
      * @var string[] keys to import in payment additionnal informations
      */
     protected $_additionalInformationKeys = ['browser_info', 'cc_type'];
+
+    /**
+     * @param string                               $action
+     * @param \Magento\Payment\Model\InfoInterface $payment
+     *
+     * @return void
+     */
+    protected function processAction($action, $payment)
+    {
+        $totalDue = $payment->getOrder()->getTotalDue();
+        $baseTotalDue = $payment->getOrder()->getBaseTotalDue();
+
+        switch ($action) {
+            case \HiPay\FullserviceMagento\Model\System\Config\Source\PaymentActions::PAYMENT_ACTION_AUTH:
+            case \HiPay\FullserviceMagento\Model\System\Config\Source\PaymentActions::PAYMENT_ACTION_SALE:
+                $payment->setAmountAuthorized($totalDue);
+                $payment->setBaseAmountAuthorized($baseTotalDue);
+                $this->authorize($payment, $baseTotalDue);
+                break;
+            default:
+                break;
+        }
+    }
 }

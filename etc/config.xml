@@ -1104,7 +1104,7 @@
                 <model>HiPay\FullserviceMagento\Model\Method\TwintHostedFields</model>
                 <payment_method>HiPay\FullserviceMagento\Model\Request\PaymentMethod\CardToken</payment_method>
                 <active>0</active>
-                <title>HiPay Enterprise Twint Hosted Fields</title>
+                <title>HiPay Enterprise Twint</title>
                 <payment_action>Sale</payment_action>
                 <order_status>pending</order_status>
                 <order_status_payment_accepted>processing</order_status_payment_accepted>
@@ -1129,7 +1129,7 @@
                 <model>HiPay\FullserviceMagento\Model\Method\Twint</model>
                 <payment_method>HiPay\FullserviceMagento\Model\Request\PaymentMethod\CardToken</payment_method>
                 <active>0</active>
-                <title>HiPay Enterprise Twint</title>
+                <title>HiPay Enterprise Twint Hosted Page</title>
                 <payment_action>Sale</payment_action>
                 <order_status>pending</order_status>
                 <order_status_payment_accepted>processing</order_status_payment_accepted>
