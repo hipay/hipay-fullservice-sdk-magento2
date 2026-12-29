@@ -30,6 +30,7 @@
         <arguments>
             <argument name="methodCodes" xsi:type="array">
                 <item name="hipay_bancontact_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\BancontactHostedFields::HIPAY_METHOD_CODE</item>
+                <item name="hipay_twint_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\TwintHostedFields::HIPAY_METHOD_CODE</item>
                 <item name="hipay_bancomatpay_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\BancomatPayHostedFields::HIPAY_METHOD_CODE</item>
                 <item name="hipay_bizum_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\BizumHostedFields::HIPAY_METHOD_CODE</item>
                 <item name="hipay_ideal_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\IDealHostedFields::HIPAY_METHOD_CODE</item>
@@ -82,6 +83,7 @@
                 <item name="hipay_sdd" xsi:type="const">HiPay\FullserviceMagento\Model\Method\Sdd::HIPAY_METHOD_CODE</item>
                 <item name="hipay_sofortapi" xsi:type="const">HiPay\FullserviceMagento\Model\Method\SofortApi::HIPAY_METHOD_CODE</item>
                 <item name="hipay_bancontact_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\BancontactHostedFields::HIPAY_METHOD_CODE</item>
+                <item name="hipay_twint_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\TwintHostedFields::HIPAY_METHOD_CODE</item>
                 <item name="hipay_bancomatpay_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\BancomatPayHostedFields::HIPAY_METHOD_CODE</item>
                 <item name="hipay_bizum_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\BizumHostedFields::HIPAY_METHOD_CODE</item>
                 <item name="hipay_ideal_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\IDealHostedFields::HIPAY_METHOD_CODE</item>
@@ -106,6 +108,7 @@
                 <item name="hipay_mybank" xsi:type="const">HiPay\FullserviceMagento\Model\Method\Mybank::HIPAY_METHOD_CODE</item>
                 <item name="hipay_multibanco_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\MultibancoHostedFields::HIPAY_METHOD_CODE</item>
                 <item name="hipay_multibanco" xsi:type="const">HiPay\FullserviceMagento\Model\Method\Multibanco::HIPAY_METHOD_CODE</item>
+                <item name="hipay_twint" xsi:type="const">HiPay\FullserviceMagento\Model\Method\Twint::HIPAY_METHOD_CODE</item>
                 <item name="hipay_klarna_hosted_fields" xsi:type="const">HiPay\FullserviceMagento\Model\Method\KlarnaHostedFields::HIPAY_METHOD_CODE</item>
             </argument>
         </arguments>
