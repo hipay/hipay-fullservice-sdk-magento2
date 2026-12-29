@@ -1,5 +1,6 @@
 # Changelog
 
+- **Add** : Added Twint payment method (hosted fields and hosted page).
 - **Add** : Added Wero payment method (hosted fields and hosted page).
 
 ## 1.36.3
